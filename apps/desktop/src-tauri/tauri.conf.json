@@ -38,7 +38,8 @@
     ],
     "macOS": {
       "minimumSystemVersion": "14.6",
-      "infoPlist": "Info.plist"
+      "infoPlist": "Info.plist",
+      "signingIdentity": "-"
     }
   }
 }
