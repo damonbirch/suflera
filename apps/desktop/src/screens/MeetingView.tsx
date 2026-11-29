@@ -57,6 +57,9 @@ export function MeetingView({ meeting }: { meeting: Meeting }) {
         <p className="subtle" style={{ margin: 0 }}>
           {created.toLocaleString("pl-PL", { day: "numeric", month: "long", hour: "2-digit", minute: "2-digit" })} ·{" "}
           {formatDuration(meeting.durationSecs)}
+          {meeting.attendees && meeting.attendees.length > 0 && (
+            <> · {meeting.attendees.map((a) => a.name ?? a.email).join(", ")}</>
+          )}
         </p>
       </div>
       {meeting.example && (

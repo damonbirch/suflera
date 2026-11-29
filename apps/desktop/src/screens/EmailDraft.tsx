@@ -4,7 +4,7 @@ import { openExternal } from "../lib/native";
 import type { Meeting } from "../lib/types";
 
 export function EmailDraft({ meeting }: { meeting: Meeting }) {
-  const [to, setTo] = useState("");
+  const [to, setTo] = useState(() => (meeting.attendees ?? []).map((a) => a.email).join(", "));
   const [subject, setSubject] = useState(meeting.analysis.email.subject);
   const [body, setBody] = useState(meeting.analysis.email.body);
   const [copied, setCopied] = useState(false);
@@ -27,7 +27,7 @@ export function EmailDraft({ meeting }: { meeting: Meeting }) {
           <input
             id="mail-to"
             className="input"
-            type="email"
+            type="text"
             value={to}
             onChange={(e) => setTo(e.target.value)}
             placeholder="adres klienta"

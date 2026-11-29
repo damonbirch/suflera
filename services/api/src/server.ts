@@ -26,10 +26,10 @@ app.use("/v1/*", async (c, next) => {
 app.post("/v1/meetings", async (c) => {
   const parsed = MeetingRequestSchema.safeParse(await c.req.json().catch(() => null));
   if (!parsed.success) return c.json({ error: "Nieprawidłowe dane spotkania (title, durationSecs, transcript)." }, 400);
-  const { title, durationSecs, transcript } = parsed.data;
+  const { title, durationSecs, transcript, attendees } = parsed.data;
 
   try {
-    const { title: suggestedTitle, ...analysis } = await analyzeMeeting(title, transcriptToText(transcript));
+    const { title: suggestedTitle, ...analysis } = await analyzeMeeting(title, transcriptToText(transcript), attendees);
     return c.json({
       id: randomUUID(),
       // Domyślny tytuł z aplikacji ("Spotkanie 29 lis, 14:00") zastępujemy propozycją modelu.

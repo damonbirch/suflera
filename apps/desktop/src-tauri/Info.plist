@@ -6,5 +6,9 @@
   <string>Suflera nagrywa Twój głos podczas spotkań, żeby przygotować notatki i mail do klienta.</string>
   <key>NSAudioCaptureUsageDescription</key>
   <string>Suflera nagrywa dźwięk z aplikacji do spotkań (głos klienta), żeby przygotować transkrypcję.</string>
+  <key>NSCalendarsFullAccessUsageDescription</key>
+  <string>Suflera bierze z kalendarza nazwę spotkania i uczestników, żeby opisać notatki i zaadresować mail do klienta.</string>
+  <key>NSCalendarsUsageDescription</key>
+  <string>Suflera bierze z kalendarza nazwę spotkania i uczestników, żeby opisać notatki i zaadresować mail do klienta.</string>
 </dict>
 </plist>

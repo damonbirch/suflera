@@ -5,7 +5,7 @@ import { getCurrentWindow } from "@tauri-apps/api/window";
 import { isPermissionGranted, requestPermission, sendNotification } from "@tauri-apps/plugin-notification";
 import { openUrl } from "@tauri-apps/plugin-opener";
 import type { TrackSegment } from "./transcript";
-import type { Meeting, RecordingFiles, RecordingStatus, Settings, TranscriptSegment } from "./types";
+import type { Attendee, Meeting, RecordingFiles, RecordingStatus, Settings, TranscriptSegment } from "./types";
 
 export const isTauri = (): boolean => typeof window !== "undefined" && "__TAURI_INTERNALS__" in window;
 
@@ -47,12 +47,13 @@ export async function analyzeMeeting(
   durationSecs: number,
   transcript: TranscriptSegment[],
   settings: Settings,
+  attendees: Attendee[] = [],
 ): Promise<Meeting> {
   return invoke<Meeting>("analyze_meeting", {
     request: {
       apiBaseUrl: settings.apiBaseUrl,
       apiKey: settings.apiKey,
-      body: { title, durationSecs, transcript },
+      body: { title, durationSecs, transcript, attendees },
     },
   });
 }
@@ -88,4 +89,9 @@ export async function announceMeeting(app: string): Promise<void> {
   await win.unminimize().catch(() => undefined);
   await win.show().catch(() => undefined);
   await win.setFocus().catch(() => undefined);
+}
+
+/** Spotkanie z kalendarza, które trwa teraz: tytuł i uczestnicy. null, gdy brak albo brak dostępu. */
+export function calendarMeeting(): Promise<{ title: string; attendees: Attendee[] } | null> {
+  return invoke("calendar_meeting");
 }

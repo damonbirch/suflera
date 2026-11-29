@@ -11,6 +11,13 @@ Przygotuj notatki po spotkaniu:
 
 Opieraj się wyłącznie na tym, co padło w rozmowie. Jeśli czegoś nie było, zostaw pustą listę zamiast wymyślać. Pisz po polsku.`;
 
-export function userPrompt(title: string, transcript: string): string {
-  return `Tytuł nadany przez użytkownika: ${title}\n\nTranskrypcja:\n<transcript>\n${transcript}\n</transcript>`;
+export function userPrompt(
+  title: string,
+  transcript: string,
+  attendees: { name: string | null; email: string }[] = [],
+): string {
+  const people = attendees.length
+    ? `\nUczestnicy z kalendarza (poza sprzedawcą): ${attendees.map((a) => (a.name ? `${a.name} <${a.email}>` : a.email)).join(", ")}. Używaj ich imion przy zadaniach i w powitaniu maila, jeśli pasują do rozmowy.\n`
+    : "";
+  return `Tytuł spotkania: ${title}\n${people}\nTranskrypcja:\n<transcript>\n${transcript}\n</transcript>`;
 }

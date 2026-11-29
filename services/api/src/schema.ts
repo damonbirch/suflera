@@ -32,4 +32,9 @@ export const MeetingRequestSchema = z.object({
   title: z.string().min(1).max(200),
   durationSecs: z.number().nonnegative(),
   transcript: z.array(TranscriptSegmentSchema).min(1).max(20_000),
+  /** Uczestnicy z kalendarza (bez sprzedawcy), jeśli spotkanie było w kalendarzu. */
+  attendees: z
+    .array(z.object({ name: z.string().nullable(), email: z.string() }))
+    .max(200)
+    .default([]),
 });

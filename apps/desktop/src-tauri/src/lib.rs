@@ -1,4 +1,5 @@
 mod audio;
+mod calendar;
 mod meeting_detect;
 mod transcribe;
 mod upload;
@@ -115,7 +116,8 @@ pub fn run() {
             upload::analyze_meeting,
             transcribe::model_ready,
             transcribe::download_model,
-            transcribe::transcribe_recording
+            transcribe::transcribe_recording,
+            calendar::calendar_meeting
         ])
         .setup(|app| {
             let open = MenuItem::with_id(app, "open", "Otwórz Suflerę", true, None::<&str>)?;

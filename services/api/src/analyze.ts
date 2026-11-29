@@ -6,13 +6,17 @@ import { MeetingAnalysisSchema, type MeetingAnalysis } from "./schema.js";
 
 let client: Anthropic | undefined;
 
-export async function analyzeMeeting(title: string, transcript: string): Promise<MeetingAnalysis> {
+export async function analyzeMeeting(
+  title: string,
+  transcript: string,
+  attendees: { name: string | null; email: string }[] = [],
+): Promise<MeetingAnalysis> {
   client ??= new Anthropic(); // czyta ANTHROPIC_API_KEY ze środowiska
   const response = await client.messages.parse({
     model: "claude-opus-5-5",
     max_tokens: 16000,
     system: SYSTEM_PROMPT,
-    messages: [{ role: "user", content: userPrompt(title, transcript) }],
+    messages: [{ role: "user", content: userPrompt(title, transcript, attendees) }],
     output_config: { format: zodOutputFormat(MeetingAnalysisSchema), effort: "high" },
   });
   if (response.stop_reason === "refusal") throw new Error("Model odmówił przygotowania notatek.");

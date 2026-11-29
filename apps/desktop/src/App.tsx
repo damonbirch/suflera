@@ -5,6 +5,7 @@ import { formatDuration, groupByDay } from "./lib/format";
 import {
   analyzeMeeting,
   announceMeeting,
+  calendarMeeting,
   downloadModel,
   isTauri,
   modelReady,
@@ -27,7 +28,7 @@ import {
   saveSettings,
   type PendingRecording,
 } from "./lib/store";
-import type { Meeting, RecordingStatus, Settings } from "./lib/types";
+import type { Attendee, Meeting, RecordingStatus, Settings } from "./lib/types";
 import { MeetingView } from "./screens/MeetingView";
 import { Onboarding } from "./screens/Onboarding";
 
@@ -56,6 +57,7 @@ export function App() {
   const [selectedId, setSelectedId] = useState<string | null>(() => loadMeetings()[0]?.id ?? null);
   const [status, setStatus] = useState<RecordingStatus>(idle);
   const [recTitle, setRecTitle] = useState("");
+  const [recAttendees, setRecAttendees] = useState<Attendee[]>([]);
   const [stopping, setStopping] = useState(false);
   const [processing, setProcessing] = useState<{ id: string; stage: Stage } | null>(null);
   const [detected, setDetected] = useState<string | null>(null);
@@ -126,8 +128,9 @@ export function App() {
           setPending((ps) => ps.map((p) => (p.files.id === id ? { ...p, transcript: saved } : p)));
         }
         setProcessing({ id, stage: "analyze" });
-        const meeting = await analyzeMeeting(item.title, item.files.duration_secs, transcript, settings);
-        const finished: Meeting = { ...meeting, createdAt: meeting.createdAt ?? item.createdAt };
+        const attendees = item.attendees ?? [];
+        const meeting = await analyzeMeeting(item.title, item.files.duration_secs, transcript, settings, attendees);
+        const finished: Meeting = { ...meeting, createdAt: meeting.createdAt ?? item.createdAt, attendees };
         setMeetings((ms) => [finished, ...ms.filter((m) => !m.example)]);
         setPending((ps) => ps.filter((p) => p.files.id !== id));
         setSelectedId(finished.id);
@@ -147,7 +150,16 @@ export function App() {
       await startRecording();
       autoStop.current = fromDetection;
       setRecTitle(fromDetection && detectedRef.current ? `${defaultTitle()} · ${detectedRef.current}` : defaultTitle());
+      setRecAttendees([]);
       setStatus(await recordingStatus());
+      // Tytuł i uczestnicy z kalendarza, jeśli spotkanie w nim jest (nie blokuje nagrywania).
+      calendarMeeting()
+        .then((m) => {
+          if (!m) return;
+          if (m.title.trim()) setRecTitle(m.title.trim());
+          setRecAttendees(m.attendees);
+        })
+        .catch(() => undefined);
     } catch (e) {
       setError(`Nie udało się zacząć nagrywania: ${String(e)}`);
     }
@@ -163,6 +175,7 @@ export function App() {
         title: recTitle || defaultTitle(),
         createdAt: new Date().toISOString(),
         error: null,
+        attendees: recAttendees,
       };
       setPending((ps) => [item, ...ps]);
       setSelectedId(null);
@@ -172,7 +185,7 @@ export function App() {
     } finally {
       setStopping(false);
     }
-  }, [recTitle, process]);
+  }, [recTitle, recAttendees, process]);
 
   // Skrót z ikony w pasku menu: ten sam przycisk co „Nagrywaj” / „Zakończ”.
   const toggleRef = useRef<() => void>(() => undefined);

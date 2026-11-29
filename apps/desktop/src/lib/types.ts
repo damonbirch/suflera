@@ -26,6 +26,11 @@ export interface MeetingAnalysis {
   email: { subject: string; body: string };
 }
 
+export interface Attendee {
+  name: string | null;
+  email: string;
+}
+
 export interface Meeting {
   id: string;
   title: string;
@@ -33,6 +38,8 @@ export interface Meeting {
   durationSecs: number;
   transcript: TranscriptSegment[];
   analysis: MeetingAnalysis;
+  /** Uczestnicy z kalendarza (bez użytkownika); adresaci maila do klienta. */
+  attendees?: Attendee[];
   /** true dla przykładowego spotkania pokazywanego przy pierwszym uruchomieniu. */
   example?: boolean;
 }
