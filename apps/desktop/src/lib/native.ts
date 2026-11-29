@@ -1,6 +1,8 @@
 // Cienka warstwa nad komendami Rust (src-tauri/src/lib.rs, transcribe.rs, upload.rs).
 import { invoke } from "@tauri-apps/api/core";
 import { listen, type UnlistenFn } from "@tauri-apps/api/event";
+import { getCurrentWindow } from "@tauri-apps/api/window";
+import { isPermissionGranted, requestPermission, sendNotification } from "@tauri-apps/plugin-notification";
 import { openUrl } from "@tauri-apps/plugin-opener";
 import type { TrackSegment } from "./transcript";
 import type { Meeting, RecordingFiles, RecordingStatus, Settings, TranscriptSegment } from "./types";
@@ -62,4 +64,28 @@ export function onTrayToggleRecording(handler: () => void): Promise<UnlistenFn> 
 export async function openExternal(url: string): Promise<void> {
   if (isTauri()) await openUrl(url);
   else window.open(url, "_blank", "noopener");
+}
+
+/** Zdarzenia z wykrywania spotkań (src-tauri/src/meeting_detect.rs): która aplikacja używa mikrofonu. */
+export function onMeetingStarted(handler: (app: string) => void): Promise<UnlistenFn> {
+  return listen<{ app: string }>("meeting-started", (e) => handler(e.payload.app));
+}
+
+export function onMeetingEnded(handler: (app: string) => void): Promise<UnlistenFn> {
+  return listen<{ app: string }>("meeting-ended", (e) => handler(e.payload.app));
+}
+
+/** Powiadomienie systemowe i okno Suflery na wierzchu, z pytaniem o nagrywanie. */
+export async function announceMeeting(app: string): Promise<void> {
+  try {
+    let granted = await isPermissionGranted();
+    if (!granted) granted = (await requestPermission()) === "granted";
+    if (granted) sendNotification({ title: "Suflera", body: `Wykryto spotkanie w ${app}. Nagrywać?` });
+  } catch {
+    // Bez powiadomień zostaje okno z pytaniem.
+  }
+  const win = getCurrentWindow();
+  await win.unminimize().catch(() => undefined);
+  await win.show().catch(() => undefined);
+  await win.setFocus().catch(() => undefined);
 }

@@ -4,9 +4,12 @@ import { RecordingBar } from "./components/RecordingBar";
 import { formatDuration, groupByDay } from "./lib/format";
 import {
   analyzeMeeting,
+  announceMeeting,
   downloadModel,
   isTauri,
   modelReady,
+  onMeetingEnded,
+  onMeetingStarted,
   onModelDownloadProgress,
   onTrayToggleRecording,
   recordingStatus,
@@ -55,6 +58,11 @@ export function App() {
   const [recTitle, setRecTitle] = useState("");
   const [stopping, setStopping] = useState(false);
   const [processing, setProcessing] = useState<{ id: string; stage: Stage } | null>(null);
+  const [detected, setDetected] = useState<string | null>(null);
+  // Nagranie zaczęte z wykrytego spotkania kończy się samo, gdy aplikacja odda mikrofon.
+  const autoStop = useRef(false);
+  const detectedRef = useRef<string | null>(null);
+  detectedRef.current = detected;
   const [model, setModel] = useState<ModelState>({ kind: "checking" });
   const modelPromise = useRef<Promise<void> | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -132,11 +140,13 @@ export function App() {
     [settings, ensureModel],
   );
 
-  const start = useCallback(async () => {
+  const start = useCallback(async (fromDetection = false) => {
     setError(null);
+    setDetected(null);
     try {
       await startRecording();
-      setRecTitle(defaultTitle());
+      autoStop.current = fromDetection;
+      setRecTitle(fromDetection && detectedRef.current ? `${defaultTitle()} · ${detectedRef.current}` : defaultTitle());
       setStatus(await recordingStatus());
     } catch (e) {
       setError(`Nie udało się zacząć nagrywania: ${String(e)}`);
@@ -173,6 +183,31 @@ export function App() {
     return () => void off.then((f) => f());
   }, []);
 
+  // Wykrywanie spotkań: pytamy jednym kliknięciem, a po rozłączeniu kończymy nagranie.
+  const meetingRef = useRef<{ started: (app: string) => void; ended: () => void }>({
+    started: () => undefined,
+    ended: () => undefined,
+  });
+  meetingRef.current = {
+    started: (app) => {
+      if (status.recording || !settings.onboarded) return;
+      setDetected(app);
+      void announceMeeting(app);
+    },
+    ended: () => {
+      setDetected(null);
+      if (status.recording && autoStop.current && !stopping) void stop();
+    },
+  };
+  useEffect(() => {
+    if (!isTauri()) return;
+    const offs = [
+      onMeetingStarted((app) => meetingRef.current.started(app)),
+      onMeetingEnded(() => meetingRef.current.ended()),
+    ];
+    return () => offs.forEach((o) => void o.then((f) => f()));
+  }, []);
+
   if (!settings.onboarded) {
     return (
       <Onboarding
@@ -195,7 +230,7 @@ export function App() {
           <Logo /> Suflera
         </div>
         {!status.recording && (
-          <button className="btn btn-record btn-lg" onClick={start} disabled={!isTauri()}>
+          <button className="btn btn-record btn-lg" onClick={() => start()} disabled={!isTauri()}>
             <span className="dot" aria-hidden="true" /> Nagrywaj
           </button>
         )}
@@ -248,6 +283,21 @@ export function App() {
             <p className="banner error" role="alert">
               {error}
             </p>
+          )}
+          {detected && !status.recording && (
+            <div className="banner detected" role="alert">
+              <span>
+                <strong>Wykryto spotkanie w {detected}.</strong> Nagrać je i przygotować notatki?
+              </span>
+              <div className="actions">
+                <button className="btn btn-record" onClick={() => start(true)}>
+                  <span className="dot" aria-hidden="true" /> Nagrywaj
+                </button>
+                <button className="btn btn-ghost" onClick={() => setDetected(null)}>
+                  Nie teraz
+                </button>
+              </div>
+            </div>
           )}
           {model.kind === "downloading" && (
             <p className="banner info" aria-live="polite">

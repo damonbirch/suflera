@@ -133,3 +133,6 @@ h1, h2, h3 { margin: 0; }
   .content { padding: 20px 16px 32px; }
   .onboarding-card { padding: 28px 20px; }
 }
+
+/* Wykryte spotkanie */
+.banner.detected { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; background: var(--accent-soft); color: var(--ink); font-size: 14px; border: 1px solid var(--accent); }

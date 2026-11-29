@@ -1,4 +1,5 @@
 mod audio;
+mod meeting_detect;
 mod transcribe;
 mod upload;
 
@@ -105,6 +106,7 @@ fn show_main_window(app: &AppHandle) {
 pub fn run() {
     tauri::Builder::default()
         .plugin(tauri_plugin_opener::init())
+        .plugin(tauri_plugin_notification::init())
         .manage(RecorderState::default())
         .invoke_handler(tauri::generate_handler![
             start_recording,
@@ -137,7 +139,15 @@ pub fn run() {
                 tray = tray.icon(icon.clone());
             }
             tray.build(app)?;
+            meeting_detect::spawn(app.handle().clone());
             Ok(())
+        })
+        // Zamknięcie okna chowa je, a Suflera dalej czuwa w pasku menu i wykrywa spotkania.
+        .on_window_event(|window, event| {
+            if let tauri::WindowEvent::CloseRequested { api, .. } = event {
+                api.prevent_close();
+                let _ = window.hide();
+            }
         })
         .run(tauri::generate_context!())
         .expect("błąd uruchamiania aplikacji Suflera");

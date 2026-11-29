@@ -2,7 +2,8 @@
 
 ## Przepływ
 
-1. Użytkownik klika „Nagrywaj” (w oknie albo w ikonie w pasku menu).
+1. Suflera czuwa w pasku menu i co 2 s sprawdza w Core Audio, która aplikacja nagrywa z mikrofonu (`meeting_detect.rs`). Gdy Teams, Zoom, Slack, Webex albo przeglądarka (Meet) trzyma mikrofon dłużej niż 4 s, Suflera pokazuje powiadomienie i okno z przyciskiem „Nagrywaj”. Nagrywanie startuje dopiero po kliknięciu, żeby był moment na uprzedzenie rozmówcy. Użytkownik może też kliknąć „Nagrywaj” sam (w oknie albo w ikonie w pasku menu).
+   Nagranie zaczęte z wykrytego spotkania kończy się samo, gdy aplikacja odda mikrofon na 15 s. Na Windows wykrywanie jeszcze nie działa.
 2. Rust (`apps/desktop/src-tauri/src/audio.rs`) otwiera dwa strumienie przez `cpal`:
    - mikrofon → `mic.wav` (głos użytkownika),
    - dźwięk z komputera (loopback) → `system.wav` (głos klienta z Teams/Meet/Zoom).
