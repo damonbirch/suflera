@@ -3,13 +3,18 @@ import { Logo } from "./components/Icons";
 import { RecordingBar } from "./components/RecordingBar";
 import { formatDuration, groupByDay } from "./lib/format";
 import {
+  analyzeMeeting,
+  downloadModel,
   isTauri,
+  modelReady,
+  onModelDownloadProgress,
   onTrayToggleRecording,
-  processRecording,
   recordingStatus,
   startRecording,
   stopRecording,
+  transcribeRecording,
 } from "./lib/native";
+import { mergeTracks } from "./lib/transcript";
 import {
   loadMeetings,
   loadPending,
@@ -22,6 +27,18 @@ import {
 import type { Meeting, RecordingStatus, Settings } from "./lib/types";
 import { MeetingView } from "./screens/MeetingView";
 import { Onboarding } from "./screens/Onboarding";
+
+type Stage = "model" | "transcribe" | "analyze";
+const stageText: Record<Stage, string> = {
+  model: "Czekam na pobranie modelu rozpoznawania mowy…",
+  transcribe: "Rozpoznaję mowę na tym komputerze. Przy godzinnym spotkaniu zajmuje to kilka minut.",
+  analyze: "Przygotowuję notatki i mail…",
+};
+
+type ModelState =
+  | { kind: "checking" | "ready" }
+  | { kind: "downloading"; received: number; total: number | null }
+  | { kind: "error"; message: string };
 
 const idle: RecordingStatus = { recording: false, id: null, elapsedSecs: 0, micLevel: 0, systemLevel: 0 };
 
@@ -37,7 +54,9 @@ export function App() {
   const [status, setStatus] = useState<RecordingStatus>(idle);
   const [recTitle, setRecTitle] = useState("");
   const [stopping, setStopping] = useState(false);
-  const [processing, setProcessing] = useState<string | null>(null);
+  const [processing, setProcessing] = useState<{ id: string; stage: Stage } | null>(null);
+  const [model, setModel] = useState<ModelState>({ kind: "checking" });
+  const modelPromise = useRef<Promise<void> | null>(null);
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => saveMeetings(meetings), [meetings]);
@@ -59,22 +78,58 @@ export function App() {
     };
   }, []);
 
+  // Model Whisper pobieramy raz, w tle, zaraz po pierwszym uruchomieniu.
+  const ensureModel = useCallback((): Promise<void> => {
+    modelPromise.current ??= (async () => {
+      if (await modelReady()) return setModel({ kind: "ready" });
+      setModel({ kind: "downloading", received: 0, total: null });
+      const off = await onModelDownloadProgress((p) => setModel({ kind: "downloading", ...p }));
+      try {
+        await downloadModel();
+        setModel({ kind: "ready" });
+      } finally {
+        off();
+      }
+    })().catch((e) => {
+      modelPromise.current = null;
+      setModel({ kind: "error", message: String(e) });
+      throw e;
+    });
+    return modelPromise.current;
+  }, []);
+
+  useEffect(() => {
+    if (isTauri() && settings.onboarded) ensureModel().catch(() => undefined);
+  }, [settings.onboarded, ensureModel]);
+
   const process = useCallback(
     async (item: PendingRecording) => {
-      setProcessing(item.files.id);
+      const id = item.files.id;
       try {
-        const meeting = await processRecording(item.files, item.title, settings);
+        let transcript = item.transcript;
+        if (!transcript) {
+          setProcessing({ id, stage: "model" });
+          await ensureModel();
+          setProcessing({ id, stage: "transcribe" });
+          const tracks = await transcribeRecording(item.files);
+          transcript = mergeTracks({ me: tracks.mic, client: tracks.system });
+          if (transcript.length === 0) throw new Error("w nagraniu nie rozpoznano mowy");
+          const saved = transcript;
+          setPending((ps) => ps.map((p) => (p.files.id === id ? { ...p, transcript: saved } : p)));
+        }
+        setProcessing({ id, stage: "analyze" });
+        const meeting = await analyzeMeeting(item.title, item.files.duration_secs, transcript, settings);
         const finished: Meeting = { ...meeting, createdAt: meeting.createdAt ?? item.createdAt };
         setMeetings((ms) => [finished, ...ms.filter((m) => !m.example)]);
-        setPending((ps) => ps.filter((p) => p.files.id !== item.files.id));
+        setPending((ps) => ps.filter((p) => p.files.id !== id));
         setSelectedId(finished.id);
       } catch (e) {
-        setPending((ps) => ps.map((p) => (p.files.id === item.files.id ? { ...p, error: String(e) } : p)));
+        setPending((ps) => ps.map((p) => (p.files.id === id ? { ...p, error: String(e) } : p)));
       } finally {
         setProcessing(null);
       }
     },
-    [settings],
+    [settings, ensureModel],
   );
 
   const start = useCallback(async () => {
@@ -194,6 +249,20 @@ export function App() {
               {error}
             </p>
           )}
+          {model.kind === "downloading" && (
+            <p className="banner info" aria-live="polite">
+              Pobieram model rozpoznawania mowy (jednorazowo, ok. 550 MB)
+              {model.total ? `: ${Math.round((model.received / model.total) * 100)}%` : "…"} Możesz już nagrywać.
+            </p>
+          )}
+          {model.kind === "error" && (
+            <p className="banner error" role="alert">
+              Nie udało się pobrać modelu rozpoznawania mowy: {model.message}.{" "}
+              <button className="btn btn-ghost" onClick={() => ensureModel().catch(() => undefined)}>
+                Spróbuj ponownie
+              </button>
+            </p>
+          )}
           {!isTauri() && (
             <p className="banner info">Podgląd w przeglądarce. Nagrywanie działa tylko w aplikacji na komputerze.</p>
           )}
@@ -210,21 +279,25 @@ export function App() {
                 {p.error ? (
                   <>
                     <p className="banner error" role="alert">
-                      Nie udało się przygotować notatek: {p.error}. Nagranie jest zapisane na komputerze.
+                      Nie udało się przygotować notatek: {p.error}. Nagranie jest zapisane na komputerze
+                      {p.transcript ? ", a transkrypcja gotowa" : ""}.
                     </p>
                     <div className="actions">
                       <button
                         className="btn btn-primary"
-                        onClick={() => process(p)}
-                        disabled={processing === p.files.id}
+                        onClick={() => {
+                          setPending((ps) => ps.map((x) => (x.files.id === p.files.id ? { ...x, error: null } : x)));
+                          void process({ ...p, error: null });
+                        }}
+                        disabled={processing?.id === p.files.id}
                       >
-                        {processing === p.files.id ? "Wysyłam…" : "Spróbuj ponownie"}
+                        Spróbuj ponownie
                       </button>
                     </div>
                   </>
                 ) : (
                   <p className="banner info" aria-live="polite">
-                    Transkrybuję rozmowę i przygotowuję notatki. Zwykle trwa to 1–2 minuty.
+                    {processing?.id === p.files.id ? stageText[processing.stage] : "W kolejce…"}
                   </p>
                 )}
               </section>

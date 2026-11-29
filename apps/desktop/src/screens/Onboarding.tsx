@@ -106,7 +106,7 @@ export function Onboarding({ settings, onDone }: { settings: Settings; onDone: (
               <p className="step">Krok 3 z 3</p>
               <h1 className="page-title">Połącz z kontem firmy</h1>
               <p className="subtle">
-                Transkrypcja i notatki powstają na serwerze Suflery. Adres i klucz dostajesz od administratora konta.
+                Mowę rozpoznajemy na tym komputerze, a na serwer Suflery trafia tylko tekst rozmowy, z którego powstają notatki i mail. Adres i klucz dostajesz od administratora konta.
               </p>
             </div>
             <div className="permission">

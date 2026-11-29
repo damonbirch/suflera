@@ -19,11 +19,17 @@ export const MeetingAnalysisSchema = z.object({
 
 export type MeetingAnalysis = z.infer<typeof MeetingAnalysisSchema>;
 
-export type Speaker = "me" | "client";
+export const TranscriptSegmentSchema = z.object({
+  speaker: z.enum(["me", "client"]),
+  start: z.number(),
+  end: z.number(),
+  text: z.string(),
+});
+export type TranscriptSegment = z.infer<typeof TranscriptSegmentSchema>;
 
-export interface TranscriptSegment {
-  speaker: Speaker;
-  start: number;
-  end: number;
-  text: string;
-}
+/** Żądanie z aplikacji: sam tekst, nagranie zostaje na komputerze. */
+export const MeetingRequestSchema = z.object({
+  title: z.string().min(1).max(200),
+  durationSecs: z.number().nonnegative(),
+  transcript: z.array(TranscriptSegmentSchema).min(1).max(20_000),
+});

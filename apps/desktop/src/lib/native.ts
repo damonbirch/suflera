@@ -1,8 +1,9 @@
-// Cienka warstwa nad komendami Rust (src-tauri/src/lib.rs, upload.rs).
+// Cienka warstwa nad komendami Rust (src-tauri/src/lib.rs, transcribe.rs, upload.rs).
 import { invoke } from "@tauri-apps/api/core";
 import { listen, type UnlistenFn } from "@tauri-apps/api/event";
 import { openUrl } from "@tauri-apps/plugin-opener";
-import type { Meeting, RecordingFiles, RecordingStatus, Settings } from "./types";
+import type { TrackSegment } from "./transcript";
+import type { Meeting, RecordingFiles, RecordingStatus, Settings, TranscriptSegment } from "./types";
 
 export const isTauri = (): boolean => typeof window !== "undefined" && "__TAURI_INTERNALS__" in window;
 
@@ -18,22 +19,40 @@ export function recordingStatus(): Promise<RecordingStatus> {
   return invoke("recording_status");
 }
 
-export async function processRecording(
-  files: RecordingFiles,
+export function modelReady(): Promise<boolean> {
+  return invoke("model_ready");
+}
+
+/** Pobiera model Whisper (ok. 550 MB) raz, do katalogu danych aplikacji. */
+export function downloadModel(): Promise<void> {
+  return invoke("download_model");
+}
+
+export function onModelDownloadProgress(
+  handler: (p: { received: number; total: number | null }) => void,
+): Promise<UnlistenFn> {
+  return listen<{ received: number; total: number | null }>("model-download-progress", (e) => handler(e.payload));
+}
+
+/** Transkrypcja obu ścieżek na komputerze (Whisper). */
+export function transcribeRecording(files: RecordingFiles): Promise<{ mic: TrackSegment[]; system: TrackSegment[] }> {
+  return invoke("transcribe_recording", { micPath: files.mic_path, systemPath: files.system_path });
+}
+
+/** Notatki i mail z serwera; wysyłany jest tylko tekst transkrypcji. */
+export async function analyzeMeeting(
   title: string,
+  durationSecs: number,
+  transcript: TranscriptSegment[],
   settings: Settings,
 ): Promise<Meeting> {
-  const result = await invoke<Omit<Meeting, "title" | "durationSecs"> & Partial<Meeting>>("process_recording", {
+  return invoke<Meeting>("analyze_meeting", {
     request: {
       apiBaseUrl: settings.apiBaseUrl,
       apiKey: settings.apiKey,
-      title,
-      micPath: files.mic_path,
-      systemPath: files.system_path,
-      durationSecs: files.duration_secs,
+      body: { title, durationSecs, transcript },
     },
   });
-  return { ...result, title: result.title ?? title, durationSecs: result.durationSecs ?? files.duration_secs };
 }
 
 export function onTrayToggleRecording(handler: () => void): Promise<UnlistenFn> {

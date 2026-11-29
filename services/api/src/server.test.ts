@@ -12,11 +12,11 @@ describe("API", () => {
     expect((await app.request("/v1/meetings", { method: "POST" })).status).toBe(401);
   });
 
-  it("wymaga obu ścieżek nagrania", async () => {
+  it("odrzuca spotkanie bez transkrypcji", async () => {
     const res = await app.request("/v1/meetings", {
       method: "POST",
-      headers: { Authorization: "Bearer test-key" },
-      body: new FormData(),
+      headers: { Authorization: "Bearer test-key", "Content-Type": "application/json" },
+      body: JSON.stringify({ title: "Test", durationSecs: 10, transcript: [] }),
     });
     expect(res.status).toBe(400);
   });

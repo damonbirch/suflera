@@ -1,10 +1,10 @@
-// API Suflery: przyjmuje dwie ścieżki nagrania, zwraca transkrypcję i notatki.
+// API Suflery: przyjmuje transkrypcję (tekst) z aplikacji, zwraca notatki i mail.
 import { randomUUID } from "node:crypto";
 import { serve } from "@hono/node-server";
 import { Hono } from "hono";
 import { analyzeMeeting } from "./analyze.js";
-import { transcribeTrack } from "./deepgram.js";
-import { mergeTracks, transcriptToText } from "./transcript.js";
+import { MeetingRequestSchema } from "./schema.js";
+import { transcriptToText } from "./transcript.js";
 
 const apiKeys = new Set(
   (process.env.SUFLERA_API_KEYS ?? "")
@@ -12,7 +12,6 @@ const apiKeys = new Set(
     .map((k) => k.trim())
     .filter(Boolean),
 );
-const deepgramKey = process.env.DEEPGRAM_API_KEY ?? "";
 
 export const app = new Hono();
 
@@ -25,23 +24,11 @@ app.use("/v1/*", async (c, next) => {
 });
 
 app.post("/v1/meetings", async (c) => {
-  const form = await c.req.formData();
-  const mic = form.get("mic");
-  const system = form.get("system");
-  if (!(mic instanceof File) || !(system instanceof File)) {
-    return c.json({ error: "Brak ścieżek nagrania (mic, system)." }, 400);
-  }
-  const title = String(form.get("title") ?? "Spotkanie");
-  const durationSecs = Number(form.get("durationSecs") ?? 0);
+  const parsed = MeetingRequestSchema.safeParse(await c.req.json().catch(() => null));
+  if (!parsed.success) return c.json({ error: "Nieprawidłowe dane spotkania (title, durationSecs, transcript)." }, 400);
+  const { title, durationSecs, transcript } = parsed.data;
 
   try {
-    const [me, client] = await Promise.all([
-      transcribeTrack(await mic.arrayBuffer(), deepgramKey),
-      transcribeTrack(await system.arrayBuffer(), deepgramKey),
-    ]);
-    const transcript = mergeTracks({ me, client });
-    if (transcript.length === 0) return c.json({ error: "W nagraniu nie rozpoznano mowy." }, 422);
-
     const { title: suggestedTitle, ...analysis } = await analyzeMeeting(title, transcriptToText(transcript));
     return c.json({
       id: randomUUID(),

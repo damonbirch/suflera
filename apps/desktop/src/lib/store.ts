@@ -1,7 +1,7 @@
 // Lokalny zapis spotkań i ustawień. W wersji 1.0 historia przejdzie na serwer (konto firmy),
 // a klucz API do pęku kluczy systemu.
 import { exampleMeeting } from "./example";
-import type { Meeting, RecordingFiles, Settings } from "./types";
+import type { Meeting, RecordingFiles, Settings, TranscriptSegment } from "./types";
 
 const MEETINGS_KEY = "suflera.meetings.v1";
 const SETTINGS_KEY = "suflera.settings.v1";
@@ -58,6 +58,8 @@ export interface PendingRecording {
   title: string;
   createdAt: string;
   error: string | null;
+  /** Gotowa transkrypcja: przy ponownej próbie nie liczymy jej drugi raz. */
+  transcript?: TranscriptSegment[];
 }
 
 export function loadPending(): PendingRecording[] {

@@ -1,4 +1,5 @@
 mod audio;
+mod transcribe;
 mod upload;
 
 use std::sync::Mutex;
@@ -109,7 +110,10 @@ pub fn run() {
             start_recording,
             stop_recording,
             recording_status,
-            upload::process_recording
+            upload::analyze_meeting,
+            transcribe::model_ready,
+            transcribe::download_model,
+            transcribe::transcribe_recording
         ])
         .setup(|app| {
             let open = MenuItem::with_id(app, "open", "Otwórz Suflerę", true, None::<&str>)?;
