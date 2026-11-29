@@ -1,0 +1,40 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  web:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Aplikacja (React)
+        working-directory: apps/desktop
+        run: npm ci && npm run build && npm test
+      - name: Serwer (API)
+        working-directory: services/api
+        run: npm ci && npm run typecheck && npm test
+
+  rust:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [macos-latest, windows-latest]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - uses: dtolnay/rust-toolchain@stable
+      - name: Zbuduj interfejs (potrzebny do kompilacji Tauri)
+        working-directory: apps/desktop
+        run: npm ci && npm run build
+      - name: Rust check i testy
+        working-directory: apps/desktop/src-tauri
+        run: cargo check --locked && cargo test --locked
