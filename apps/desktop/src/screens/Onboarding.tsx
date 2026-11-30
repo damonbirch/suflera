@@ -106,7 +106,7 @@ export function Onboarding({ settings, onDone }: { settings: Settings; onDone: (
               <p className="step">Krok 3 z 3</p>
               <h1 className="page-title">Połącz z kontem firmy</h1>
               <p className="subtle">
-                Mowę rozpoznajemy na tym komputerze, a na serwer Suflery trafia tylko tekst rozmowy, z którego powstają notatki i mail. Adres i klucz dostajesz od administratora konta.
+                Mowę rozpoznajemy na tym komputerze, a na serwer Suflery trafia tylko tekst rozmowy, z którego powstają notatki i mail. Adres i klucz dostajesz od administratora konta. Do testów bez serwera wpisz w polu klucza własny klucz Anthropic (zaczyna się od „sk-ant-”); adres serwera nie jest wtedy używany.
               </p>
             </div>
             <div className="permission">

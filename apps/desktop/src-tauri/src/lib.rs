@@ -114,6 +114,7 @@ pub fn run() {
             stop_recording,
             recording_status,
             upload::analyze_meeting,
+            upload::analyze_direct,
             transcribe::model_ready,
             transcribe::download_model,
             transcribe::transcribe_recording,
