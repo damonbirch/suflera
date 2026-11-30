@@ -55,6 +55,7 @@ export function App() {
   const [meetings, setMeetings] = useState<Meeting[]>(loadMeetings);
   const [pending, setPending] = useState<PendingRecording[]>(loadPending);
   const [selectedId, setSelectedId] = useState<string | null>(() => loadMeetings()[0]?.id ?? null);
+  const [editingConnection, setEditingConnection] = useState(false);
   const [status, setStatus] = useState<RecordingStatus>(idle);
   const [recTitle, setRecTitle] = useState("");
   const [recAttendees, setRecAttendees] = useState<Attendee[]>([]);
@@ -221,13 +222,15 @@ export function App() {
     return () => offs.forEach((o) => void o.then((f) => f()));
   }, []);
 
-  if (!settings.onboarded) {
+  if (!settings.onboarded || editingConnection) {
     return (
       <Onboarding
         settings={settings}
+        initialStep={editingConnection ? 3 : 1}
         onDone={(s) => {
           setSettings(s);
           saveSettings(s);
+          setEditingConnection(false);
         }}
       />
     );
@@ -242,6 +245,11 @@ export function App() {
         <div className="brand">
           <Logo /> Suflera
         </div>
+        {!status.recording && (
+          <button className="btn btn-ghost" onClick={() => setEditingConnection(true)}>
+            Połączenie
+          </button>
+        )}
         {!status.recording && (
           <button className="btn btn-record btn-lg" onClick={() => start()} disabled={!isTauri()}>
             <span className="dot" aria-hidden="true" /> Nagrywaj

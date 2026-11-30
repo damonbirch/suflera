@@ -5,8 +5,17 @@ import type { Settings } from "../lib/types";
 
 type Step = 1 | 2 | 3;
 
-export function Onboarding({ settings, onDone }: { settings: Settings; onDone: (s: Settings) => void }) {
-  const [step, setStep] = useState<Step>(1);
+export function Onboarding({
+  settings,
+  onDone,
+  initialStep = 1,
+}: {
+  settings: Settings;
+  onDone: (s: Settings) => void;
+  /** 3 otwiera od razu ekran z adresem serwera i kluczem (zmiana połączenia po konfiguracji). */
+  initialStep?: Step;
+}) {
+  const [step, setStep] = useState<Step>(initialStep);
   const [audioOk, setAudioOk] = useState(false);
   const [audioError, setAudioError] = useState<string | null>(null);
   const [testing, setTesting] = useState(false);

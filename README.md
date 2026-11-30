@@ -39,7 +39,7 @@ npm install
 npm run tauri dev
 ```
 
-Bez serwera (tylko do własnych testów): pomiń terminal z serwerem i w aplikacji, w polu „Klucz dostępu”, wpisz własny klucz Anthropic (`sk-ant-...`). Aplikacja zawoła wtedy Claude sama. Klientom dajemy serwer, żeby klucz nie trafiał do ich aplikacji.
+Bez serwera (tylko do własnych testów): pomiń terminal z serwerem i w aplikacji, w polu „Klucz dostępu”, wpisz własny klucz Anthropic (`sk-ant-...`); po konfiguracji zmienisz go przyciskiem „Połączenie” u góry. Aplikacja zawoła wtedy Claude sama. Klientom dajemy serwer, żeby klucz nie trafiał do ich aplikacji.
 
 Pierwsza kompilacja trwa kilka minut (budowanie whisper.cpp). Przy pierwszym uruchomieniu aplikacja pobierze w tle model rozpoznawania mowy (ok. 550 MB, jednorazowo) i poprosi o adres serwera (`http://localhost:8787`) i klucz (jeden z `SUFLERA_API_KEYS`). Przycisk „Zezwól i sprawdź” wywoła systemowe pytania o mikrofon i nagrywanie dźwięku systemu.
 
