@@ -1,11 +1,16 @@
 import { describe, expect, it } from "vitest";
-import { ANALYSIS_SCHEMA, isAnthropicKey, transcriptToText, userPrompt } from "./direct";
+import { ANALYSIS_SCHEMA, isAnthropicKey, isClaudeCodeKey, transcriptToText, userPrompt } from "./direct";
 
 describe("tryb bez serwera", () => {
   it("rozpoznaje klucz Anthropic", () => {
     expect(isAnthropicKey(" sk-ant-api03-abc")).toBe(true);
     expect(isAnthropicKey("test123")).toBe(false);
     expect(isAnthropicKey("")).toBe(false);
+  });
+
+  it("rozpoznaje tryb testowy Claude Code", () => {
+    expect(isClaudeCodeKey(" Claude-Code ")).toBe(true);
+    expect(isClaudeCodeKey("sk-ant-x")).toBe(false);
   });
 
   it("buduje prompt z transkrypcji i uczestników", () => {

@@ -115,7 +115,7 @@ export function Onboarding({
               <p className="step">Krok 3 z 3</p>
               <h1 className="page-title">Połącz z kontem firmy</h1>
               <p className="subtle">
-                Mowę rozpoznajemy na tym komputerze, a na serwer Suflery trafia tylko tekst rozmowy, z którego powstają notatki i mail. Adres i klucz dostajesz od administratora konta. Do testów bez serwera wpisz w polu klucza własny klucz Anthropic (zaczyna się od „sk-ant-”); adres serwera nie jest wtedy używany.
+                Mowę rozpoznajemy na tym komputerze, a na serwer Suflery trafia tylko tekst rozmowy, z którego powstają notatki i mail. Adres i klucz dostajesz od administratora konta. Do testów bez serwera wpisz w polu klucza własny klucz Anthropic (zaczyna się od „sk-ant-”); adres serwera nie jest wtedy używany. Tylko na testy: wpisz „claude-code”, żeby użyć Claude Code zalogowanego na tym Macu.
               </p>
             </div>
             <div className="permission">

@@ -6,6 +6,11 @@ import type { Attendee, MeetingAnalysis, TranscriptSegment } from "./types";
 
 export const isAnthropicKey = (key: string): boolean => key.trim().startsWith("sk-ant-");
 
+/** TRYB TESTOWY, NIE DO SPRZEDAŻY: wpisanie "claude-code" w polu klucza używa Claude Code
+ * zainstalowanego na tym Macu (src-tauri/src/claude_code.rs). Usunąć przed udostępnieniem klientom. */
+export const CLAUDE_CODE_KEY = "claude-code";
+export const isClaudeCodeKey = (key: string): boolean => key.trim().toLowerCase() === CLAUDE_CODE_KEY;
+
 export const SYSTEM_PROMPT = `Jesteś asystentem handlowca. Dostajesz transkrypcję rozmowy handlowej po polsku między sprzedawcą (użytkownikiem aplikacji) a klientem. Transkrypcja pochodzi z automatycznego rozpoznawania mowy, więc może zawierać przekręcone słowa; odczytuj je z kontekstu, a nazw własnych, których nie jesteś pewien, nie zgaduj.
 
 Przygotuj notatki po spotkaniu:

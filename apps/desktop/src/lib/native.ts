@@ -4,7 +4,7 @@ import { listen, type UnlistenFn } from "@tauri-apps/api/event";
 import { getCurrentWindow } from "@tauri-apps/api/window";
 import { isPermissionGranted, requestPermission, sendNotification } from "@tauri-apps/plugin-notification";
 import { openUrl } from "@tauri-apps/plugin-opener";
-import { ANALYSIS_SCHEMA, type DirectAnalysis, isAnthropicKey, SYSTEM_PROMPT, transcriptToText, userPrompt } from "./direct";
+import { ANALYSIS_SCHEMA, type DirectAnalysis, isAnthropicKey, isClaudeCodeKey, SYSTEM_PROMPT, transcriptToText, userPrompt } from "./direct";
 import type { TrackSegment } from "./transcript";
 import type { Attendee, Meeting, RecordingFiles, RecordingStatus, Settings, TranscriptSegment } from "./types";
 
@@ -51,15 +51,16 @@ export async function analyzeMeeting(
   settings: Settings,
   attendees: Attendee[] = [],
 ): Promise<Meeting> {
-  if (isAnthropicKey(settings.apiKey)) {
-    const { title: suggestedTitle, ...analysis } = await invoke<DirectAnalysis>("analyze_direct", {
-      request: {
-        anthropicKey: settings.apiKey,
-        system: SYSTEM_PROMPT,
-        user: userPrompt(title, transcriptToText(transcript), attendees),
-        schema: ANALYSIS_SCHEMA,
-      },
-    });
+  const claudeCode = isClaudeCodeKey(settings.apiKey);
+  if (claudeCode || isAnthropicKey(settings.apiKey)) {
+    const prompt = {
+      system: SYSTEM_PROMPT,
+      user: userPrompt(title, transcriptToText(transcript), attendees),
+      schema: ANALYSIS_SCHEMA,
+    };
+    const { title: suggestedTitle, ...analysis } = claudeCode
+      ? await invoke<DirectAnalysis>("analyze_claude_code", { request: prompt })
+      : await invoke<DirectAnalysis>("analyze_direct", { request: { anthropicKey: settings.apiKey, ...prompt } });
     return {
       id: crypto.randomUUID(),
       // Domyślny tytuł ("Spotkanie 29 lis, 14:00") zastępujemy propozycją modelu, jak serwer.
