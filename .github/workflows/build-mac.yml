@@ -1,0 +1,29 @@
+name: Aplikacja na Maca (.dmg)
+
+# Buduje plik .dmg do pobrania z zakładki Actions. Bez konta Apple Developer
+# aplikacja jest podpisana tylko lokalnie (ad-hoc), więc macOS poprosi o potwierdzenie przy pierwszym otwarciu.
+on:
+  workflow_dispatch:
+  push:
+    branches: [main, feature/desktop-mvp]
+
+jobs:
+  dmg:
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - uses: dtolnay/rust-toolchain@stable
+      - name: Zależności
+        working-directory: apps/desktop
+        run: npm ci
+      - name: Budowanie .dmg (Apple Silicon)
+        working-directory: apps/desktop
+        run: npm run tauri build -- --bundles dmg
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Suflera-mac
+          path: apps/desktop/src-tauri/target/release/bundle/dmg/*.dmg
+          retention-days: 30
