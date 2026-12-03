@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { ANALYSIS_SCHEMA, isAnthropicKey, isClaudeCodeKey, transcriptToText, userPrompt } from "./direct";
+import { ANALYSIS_SCHEMA, claudeApiKey, connectionMode, isAnthropicKey, isClaudeCodeKey, transcriptToText, userPrompt } from "./direct";
 
 describe("tryb bez serwera", () => {
   it("rozpoznaje klucz Anthropic", () => {
@@ -26,5 +26,15 @@ describe("tryb bez serwera", () => {
     expect(ANALYSIS_SCHEMA.additionalProperties).toBe(false);
     expect(ANALYSIS_SCHEMA.properties.tasks.items.additionalProperties).toBe(false);
     expect(ANALYSIS_SCHEMA.properties.email.additionalProperties).toBe(false);
+  });
+
+  it("wybiera tryb połączenia, także dla starszych ustawień", () => {
+    const base = { apiBaseUrl: "", apiKey: "", onboarded: true };
+    expect(connectionMode({ ...base, apiKey: "test123" })).toBe("server");
+    expect(connectionMode({ ...base, apiKey: "sk-ant-x" })).toBe("claude-api");
+    expect(connectionMode({ ...base, apiKey: "claude-code" })).toBe("claude-code");
+    expect(connectionMode({ ...base, apiKey: "sk-ant-x", mode: "server" })).toBe("server");
+    expect(claudeApiKey({ ...base, apiKey: "sk-ant-old" })).toBe("sk-ant-old");
+    expect(claudeApiKey({ ...base, apiKey: "sk-ant-old", anthropicKey: " sk-ant-new " })).toBe("sk-ant-new");
   });
 });

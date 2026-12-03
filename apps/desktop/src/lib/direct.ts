@@ -2,7 +2,7 @@
 // Anthropic użytkownika (klucz zaczyna się od "sk-ant-"). Tylko do testów na własnym Macu:
 // klientom dajemy serwer Suflery, żeby klucz nie trafiał do ich aplikacji.
 // Prompt i schemat trzymaj w zgodzie z services/api/src/prompts.ts i schema.ts.
-import type { Attendee, MeetingAnalysis, TranscriptSegment } from "./types";
+import type { Attendee, ConnectionMode, MeetingAnalysis, Settings, TranscriptSegment } from "./types";
 
 export const isAnthropicKey = (key: string): boolean => key.trim().startsWith("sk-ant-");
 
@@ -10,6 +10,20 @@ export const isAnthropicKey = (key: string): boolean => key.trim().startsWith("s
  * zainstalowanego na tym Macu (src-tauri/src/claude_code.rs). Usunąć przed udostępnieniem klientom. */
 export const CLAUDE_CODE_KEY = "claude-code";
 export const isClaudeCodeKey = (key: string): boolean => key.trim().toLowerCase() === CLAUDE_CODE_KEY;
+
+/** Tryb połączenia; starsze ustawienia bez pola mode rozpoznajemy po kluczu. */
+export function connectionMode(s: Settings): ConnectionMode {
+  if (s.mode) return s.mode;
+  if (isClaudeCodeKey(s.apiKey)) return "claude-code";
+  if (isAnthropicKey(s.apiKey)) return "claude-api";
+  return "server";
+}
+
+/** Klucz Claude API z ustawień (nowe pole albo stary zapis w polu klucza Suflery). */
+export function claudeApiKey(s: Settings): string {
+  const key = s.anthropicKey?.trim() || (isAnthropicKey(s.apiKey) ? s.apiKey.trim() : "");
+  return key;
+}
 
 export const SYSTEM_PROMPT = `Jesteś asystentem handlowca. Dostajesz transkrypcję rozmowy handlowej po polsku między sprzedawcą (użytkownikiem aplikacji) a klientem. Transkrypcja pochodzi z automatycznego rozpoznawania mowy, więc może zawierać przekręcone słowa; odczytuj je z kontekstu, a nazw własnych, których nie jesteś pewien, nie zgaduj.
 

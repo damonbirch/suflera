@@ -39,9 +39,9 @@ npm install
 npm run tauri dev
 ```
 
-Bez serwera (tylko do własnych testów): pomiń terminal z serwerem i w aplikacji, w polu „Klucz dostępu”, wpisz własny klucz Anthropic (`sk-ant-...`); po konfiguracji zmienisz go przyciskiem „Połączenie” u góry. Aplikacja zawoła wtedy Claude sama. Klientom dajemy serwer, żeby klucz nie trafiał do ich aplikacji.
+Bez serwera (tylko do własnych testów): pomiń terminal z serwerem i w aplikacji, wybierz „Klucz Claude API” i wklej własny klucz z console.anthropic.com (`sk-ant-...`); po konfiguracji zmienisz go przyciskiem „Połączenie” u góry. Aplikacja zawoła wtedy Claude sama. Klientom dajemy serwer, żeby klucz nie trafiał do ich aplikacji.
 
-Tryb testowy przez Claude Code (tylko na własnym Macu, do usunięcia przed sprzedażą): zainstaluj Claude Code, zaloguj się poleceniem `claude` w Terminalu, a w aplikacji w polu klucza wpisz `claude-code`. Suflera uruchomi wtedy `claude -p` z Twoim logowaniem. Zasady Anthropic nie pozwalają aplikacjom innych firm korzystać z subskrypcji claude.ai, więc ta droga nie może trafić do klientów.
+Tryb testowy przez Claude Code (tylko na własnym Macu, do usunięcia przed sprzedażą): zainstaluj Claude Code, zaloguj się poleceniem `claude` w Terminalu, a w aplikacji w „Połączenie” wybierz „Claude Code (test)”. Suflera uruchomi wtedy `claude -p` z Twoim logowaniem. Zasady Anthropic nie pozwalają aplikacjom innych firm korzystać z subskrypcji claude.ai, więc ta droga nie może trafić do klientów.
 
 Pierwsza kompilacja trwa kilka minut (budowanie whisper.cpp). Przy pierwszym uruchomieniu aplikacja pobierze w tle model rozpoznawania mowy (ok. 550 MB, jednorazowo) i poprosi o adres serwera (`http://localhost:8787`) i klucz (jeden z `SUFLERA_API_KEYS`). Przycisk „Zezwól i sprawdź” wywoła systemowe pytania o mikrofon i nagrywanie dźwięku systemu.
 
