@@ -2,6 +2,7 @@ mod audio;
 mod calendar;
 mod meeting_detect;
 mod transcribe;
+mod claude_code;
 mod upload;
 
 use std::sync::Mutex;
@@ -114,6 +115,8 @@ pub fn run() {
             stop_recording,
             recording_status,
             upload::analyze_meeting,
+            upload::analyze_direct,
+            claude_code::analyze_claude_code,
             transcribe::model_ready,
             transcribe::download_model,
             transcribe::transcribe_recording,

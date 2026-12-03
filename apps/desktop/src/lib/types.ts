@@ -60,8 +60,15 @@ export interface RecordingStatus {
   systemLevel: number;
 }
 
+/** Skąd biorą się notatki: serwer Suflery, własny klucz Claude API albo (tylko testy) Claude Code. */
+export type ConnectionMode = "server" | "claude-api" | "claude-code";
+
 export interface Settings {
   apiBaseUrl: string;
   apiKey: string;
+  /** Klucz Claude API (console.anthropic.com), używany w trybie "claude-api". */
+  anthropicKey?: string;
+  /** Brak w starszych ustawieniach: wtedy tryb wynika z klucza (patrz connectionMode). */
+  mode?: ConnectionMode;
   onboarded: boolean;
 }

@@ -4,6 +4,7 @@ import { listen, type UnlistenFn } from "@tauri-apps/api/event";
 import { getCurrentWindow } from "@tauri-apps/api/window";
 import { isPermissionGranted, requestPermission, sendNotification } from "@tauri-apps/plugin-notification";
 import { openUrl } from "@tauri-apps/plugin-opener";
+import { ANALYSIS_SCHEMA, claudeApiKey, connectionMode, type DirectAnalysis, SYSTEM_PROMPT, transcriptToText, userPrompt } from "./direct";
 import type { TrackSegment } from "./transcript";
 import type { Attendee, Meeting, RecordingFiles, RecordingStatus, Settings, TranscriptSegment } from "./types";
 
@@ -41,7 +42,8 @@ export function transcribeRecording(files: RecordingFiles): Promise<{ mic: Track
   return invoke("transcribe_recording", { micPath: files.mic_path, systemPath: files.system_path });
 }
 
-/** Notatki i mail z serwera; wysyłany jest tylko tekst transkrypcji. */
+/** Notatki i mail z serwera; wysyłany jest tylko tekst transkrypcji.
+ * Gdy zamiast klucza Suflery podano klucz Anthropic ("sk-ant-..."), aplikacja woła Claude sama, bez serwera. */
 export async function analyzeMeeting(
   title: string,
   durationSecs: number,
@@ -49,6 +51,29 @@ export async function analyzeMeeting(
   settings: Settings,
   attendees: Attendee[] = [],
 ): Promise<Meeting> {
+  const mode = connectionMode(settings);
+  const claudeCode = mode === "claude-code";
+  if (mode !== "server") {
+    const anthropicKey = claudeApiKey(settings);
+    if (!claudeCode && !anthropicKey) throw new Error("Brak klucza Claude API. Wpisz go w „Połączenie”.");
+    const prompt = {
+      system: SYSTEM_PROMPT,
+      user: userPrompt(title, transcriptToText(transcript), attendees),
+      schema: ANALYSIS_SCHEMA,
+    };
+    const { title: suggestedTitle, ...analysis } = claudeCode
+      ? await invoke<DirectAnalysis>("analyze_claude_code", { request: prompt })
+      : await invoke<DirectAnalysis>("analyze_direct", { request: { anthropicKey, ...prompt } });
+    return {
+      id: crypto.randomUUID(),
+      // Domyślny tytuł ("Spotkanie 29 lis, 14:00") zastępujemy propozycją modelu, jak serwer.
+      title: title.startsWith("Spotkanie ") ? suggestedTitle : title,
+      createdAt: new Date().toISOString(),
+      durationSecs,
+      transcript,
+      analysis,
+    };
+  }
   return invoke<Meeting>("analyze_meeting", {
     request: {
       apiBaseUrl: settings.apiBaseUrl,
